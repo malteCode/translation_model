@@ -63,12 +63,6 @@ Stor once no new paris are found
 
 ## Running it
 
-From the project folder:
-
-```bash
-uv run translation-model
-```
-
 The program reads the first 100,000 sentence pairs (change `N_PAIRS` in
 `cooccurrence.py` to use more or fewer). Then type a Swedish word and press
 Enter to see its 5 best English translations. An empty line quits.
