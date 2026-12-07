@@ -21,17 +21,27 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-from .cooccurrence import CSV_FILE, EN_FILE, SV_FILE
-from .corpus import read_pairs
+import sys
+from pathlib import Path
 
-N_PAIRS = 100000 # the number of sentence pairs to read from the Europarl corpus
+# Makes the file runnable both with `uv run ...` and directly with
+# `python path/to/file.py` (for example on Windows without uv): the src folder is
+# added to Python's search path so `translation_model` can always be imported.
+SRC_DIR = Path(__file__).resolve().parent.parent
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from translation_model.cooccurrence import CSV_FILE, EN_FILE, PROJECT_DIR, SV_FILE
+from translation_model.corpus import read_pairs
+
+N_PAIRS = 250000 # the number of sentence pairs to read from the Europarl corpus
 DIMENSION = 2000  # length of the index and context vectors
-NON_ZERO = 10  # number of non-zero positions (+1 or -1) in each index vector
+NON_ZERO = 100  # number of non-zero positions (+1 or -1) in each index vector
 WINDOW = 2  # number of words to the left and to the right counted as context
 MIN_COUNT = 100  # a word must appear at least this many times to be a candidate
-N_NEW = 50  # maximum number of new pairs added per iteration
+N_NEW = 10  # maximum number of new pairs added per iteration
 MAX_ITERATIONS = 10  # stop after this many iterations even if new pairs are still found
-DICTIONARY_FILE = "dictionary.csv"  # where the final dictionary is written
+DICTIONARY_FILE = PROJECT_DIR / "dictionary.csv"  # where the final dictionary is written
 
 
 class BilingualRandomIndexing:
@@ -198,7 +208,7 @@ class BilingualRandomIndexing:
         for s, e, similarity in proposals:
             if len(new_pairs) == N_NEW:
                 break
-            if similarity <= 0:
+            if similarity <= 0.5:  # ignore weak similarities
                 break
             if e in used_en_words:
                 continue

@@ -19,13 +19,25 @@ Score (Dice):
 import csv
 from collections import Counter, defaultdict
 
-from .corpus import read_pairs
+import sys
+from pathlib import Path
 
-SV_FILE = "sv-en/europarl-v7.sv-en.sv"
-EN_FILE = "sv-en/europarl-v7.sv-en.en"
-N_PAIRS = 100_000  # number of sentence pairs to read
-CSV_FILE = "translations.csv"  # where export_csv() writes the top translations
-CSV_TOTAL_FILE = "translations_total.csv"  # where export_csv() writes all translations
+# Makes the file runnable both with `uv run ...` and directly with
+# `python path/to/file.py` (for example on Windows without uv): the src folder is
+# added to Python's search path so `translation_model` can always be imported.
+SRC_DIR = Path(__file__).resolve().parent.parent
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from translation_model.corpus import read_pairs
+
+# Project folder (two levels above this file), so the paths work from any terminal folder
+PROJECT_DIR = SRC_DIR.parent
+SV_FILE = PROJECT_DIR / "sv-en" / "europarl-v7.sv-en.sv"
+EN_FILE = PROJECT_DIR / "sv-en" / "europarl-v7.sv-en.en"
+N_PAIRS = 250_000  # number of sentence pairs to read
+CSV_FILE = PROJECT_DIR / "translations.csv"  # where export_csv() writes the top translations
+CSV_TOTAL_FILE = PROJECT_DIR / "translations_total.csv"  # where export_csv() writes all translations
 
 
 class Cooccurrence:
@@ -63,7 +75,7 @@ class Cooccurrence:
         results.sort(key=lambda r: r[2], reverse=True) # sort the results by Dice score in descending order
         return results[:top]
 
-    def export_csv(self, path, n_best=50, top=1, min_count=1000):
+    def export_csv(self, path, n_best=100, top=1, min_count=1000):
         """Writes the `n_best` Swedish-English pairs with the highest Dice score to a CSV file.
 
         For each Swedish word we take its `top` best translations, put all of these
