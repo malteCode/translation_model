@@ -77,6 +77,20 @@ Example output for `kommissionen`:
 - `c(e)` – sentence pairs containing the English word
 - `dice` – the score (higher = more likely translation)
 
+## Exporting all translations to a CSV file
+
+When the program starts, it also writes `translations.csv`: the 3 best English
+translations for every Swedish word, one row per word and rank. Columns:
+
+- `swedish` – the Swedish word
+- `c_s` – sentence pairs containing the Swedish word
+- `rank` – 1 is the best translation, 3 the third best
+- `english`, `c_se`, `c_e`, `dice` – same meaning as in the output above
+
+Words that appear in fewer than 5 sentence pairs are skipped. With so few examples
+the Dice score is mostly guesswork: a word seen only once scores equally well with
+every English word in that one sentence. About half of all Swedish words are this rare.
+
 ## Files
 
 - `src/translation_model/corpus.py` – reads the sentence pairs and splits them into words

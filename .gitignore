@@ -9,6 +9,8 @@ wheels/
 # Virtual environments
 .venv
 sv-en/
+translations.csv
+dictionary.csv
 # Claude notes
 CLAUDE.md
 .DS_Store

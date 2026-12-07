@@ -16,6 +16,7 @@ Score (Dice):
     Example: c(kommissionen)=7108, c(commission)=9355, c(kommissionen, commission)=6938
              Dice = 2 * 6938 / (7108 + 9355) = 0.84
 """
+import csv
 from collections import Counter, defaultdict
 
 from .corpus import read_pairs
@@ -23,6 +24,7 @@ from .corpus import read_pairs
 SV_FILE = "sv-en/europarl-v7.sv-en.sv"
 EN_FILE = "sv-en/europarl-v7.sv-en.en"
 N_PAIRS = 100_000  # number of sentence pairs to read
+CSV_FILE = "translations.csv"  # where export_csv() writes the top translations
 
 
 class Cooccurrence:
@@ -60,11 +62,54 @@ class Cooccurrence:
         results.sort(key=lambda r: r[2], reverse=True) # sort the results by Dice score in descending order
         return results[:top]
 
+    def export_csv(self, path, n_best=50, top=1, min_count=1000):
+        """Writes the `n_best` Swedish-English pairs with the highest Dice score to a CSV file.
+
+        For each Swedish word we take its `top` best translations, put all of these
+        pairs in one list, sort the list by Dice score and keep only the `n_best` first.
+
+        Only Swedish words that appear in at least `min_count` sentences are included.
+        Rarer words have unreliable Dice scores: if c(s) = 1, every English word in
+        that single sentence looks like an equally good translation.
+
+        Returns the number of pairs written.
+        """
+        # Collect the Swedish words that are frequent enough
+        words = []
+        for s in self.sv_index:
+            if self.c_sv(s) >= min_count:
+                words.append(s)
+
+        # Collect all candidate pairs as rows: (s, c(s), e, c(s,e), c(e), dice)
+        # A list (not a dict keyed by dice) so pairs with the same score don't overwrite each other.
+        rows = []
+        for s in words:
+            c_s = self.c_sv(s)
+            translations = self.translate(s, top=top)
+
+            for e, k, dice in translations:
+                c_e = self.c_en[e]
+                rows.append((s, c_s, e, k, c_e, dice))
+
+        # Highest Dice score first, then keep only the best pairs
+        rows.sort(key=lambda row: row[5], reverse=True)
+        best_rows = rows[:n_best]
+
+        with open(path, "w", encoding="utf8", newline="") as f:
+            writer = csv.writer(f)
+            writer.writerow(["swedish", "c_s", "english", "c_se", "c_e", "dice"])
+
+            for s, c_s, e, k, c_e, dice in best_rows:
+                writer.writerow([s, c_s, e, k, c_e, f"{dice:.4f}"])
+
+        return len(best_rows)
+
 
 def main():
     print(f"Läser {N_PAIRS} meningspar ...")
     pairs = read_pairs(SV_FILE, EN_FILE, N_PAIRS)
     model = Cooccurrence(pairs)
+    model.export_csv(CSV_FILE)
     print("Klart. Skriv ett svenskt ord (tom rad avslutar).")
 
     while True:
