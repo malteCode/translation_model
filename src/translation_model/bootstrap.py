@@ -21,9 +21,10 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-from .cooccurrence import CSV_FILE, EN_FILE, N_PAIRS, SV_FILE
+from .cooccurrence import CSV_FILE, EN_FILE, SV_FILE
 from .corpus import read_pairs
 
+N_PAIRS = 100000 # the number of sentence pairs to read from the Europarl corpus
 DIMENSION = 2000  # length of the index and context vectors
 NON_ZERO = 10  # number of non-zero positions (+1 or -1) in each index vector
 WINDOW = 2  # number of words to the left and to the right counted as context
@@ -71,12 +72,12 @@ class BilingualRandomIndexing:
                 word = sentence[i]
 
                 # Words to the left of position i (stop at the start of the sentence)
-                left_start = max(0, i - WINDOW)
+                left_start =  0 #max(0, i - WINDOW)
                 for j in range(left_start, i):
                     contexts[word][sentence[j]] += 1
 
                 # Words to the right of position i (stop at the end of the sentence)
-                right_end = min(len(sentence), i + WINDOW + 1)
+                right_end = len(sentence) #min(len(sentence), i + WINDOW + 1)
                 for j in range(i + 1, right_end):
                     contexts[word][sentence[j]] += 1
 

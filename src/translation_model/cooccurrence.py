@@ -25,6 +25,7 @@ SV_FILE = "sv-en/europarl-v7.sv-en.sv"
 EN_FILE = "sv-en/europarl-v7.sv-en.en"
 N_PAIRS = 100_000  # number of sentence pairs to read
 CSV_FILE = "translations.csv"  # where export_csv() writes the top translations
+CSV_TOTAL_FILE = "translations_total.csv"  # where export_csv() writes all translations
 
 
 class Cooccurrence:
@@ -76,13 +77,17 @@ class Cooccurrence:
         """
         # Collect the Swedish words that are frequent enough
         words = []
+        words_total = []
         for s in self.sv_index:
             if self.c_sv(s) >= min_count:
                 words.append(s)
+            words_total.append(s)
+            
 
         # Collect all candidate pairs as rows: (s, c(s), e, c(s,e), c(e), dice)
         # A list (not a dict keyed by dice) so pairs with the same score don't overwrite each other.
         rows = []
+        rows_total = []
         for s in words:
             c_s = self.c_sv(s)
             translations = self.translate(s, top=top)
@@ -90,6 +95,14 @@ class Cooccurrence:
             for e, k, dice in translations:
                 c_e = self.c_en[e]
                 rows.append((s, c_s, e, k, c_e, dice))
+
+        for s in words_total:
+                    c_s = self.c_sv(s)
+                    translations = self.translate(s, top=top)
+        
+                    for e, k, dice in translations:
+                        c_e = self.c_en[e]
+                        rows_total.append((s, c_s, e, k, c_e, dice))
 
         # Highest Dice score first, then keep only the best pairs
         rows.sort(key=lambda row: row[5], reverse=True)
@@ -101,6 +114,13 @@ class Cooccurrence:
 
             for s, c_s, e, k, c_e, dice in best_rows:
                 writer.writerow([s, c_s, e, k, c_e, f"{dice:.4f}"])
+
+        with open(CSV_TOTAL_FILE, "w", encoding="utf8", newline="") as f:
+                    writer = csv.writer(f)
+                    writer.writerow(["swedish", "c_s", "english", "c_se", "c_e", "dice"])
+        
+                    for s, c_s, e, k, c_e, dice in rows_total:
+                        writer.writerow([s, c_s, e, k, c_e, f"{dice:.4f}"])
 
         return len(best_rows)
 
